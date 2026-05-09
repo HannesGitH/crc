@@ -1,5 +1,5 @@
 use base32;
-use clap::Parser;
+use clap::{Parser, builder::PossibleValuesParser};
 use std::fs;
 
 /// Reverse engineers what algorithm might have been used to generate a code
@@ -45,8 +45,11 @@ impl CrcPair<'_> {
     }
 }
 
-/// devisor must not have its first byte be zero
 fn rem_ff_poly<'a>(dividend: &'a [u8], divisor: &[u8]) -> Vec<u8> {
+    assert!(
+        divisor[0] & 0x80 != 0,
+        "divisor must not have its first byte be zero"
+    );
     // figure out where our divisor starts (where the first non-zero bit is located)
     let mut first_byte_offset = 0;
     while (divisor[0] << first_byte_offset) & 0x80 == 0 {
