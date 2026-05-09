@@ -1,7 +1,7 @@
 use clap::Parser;
 use std::fs;
 
-mod remainder_ff;
+mod ff;
 
 /// Reverse engineers what algorithm might have been used to generate a code
 /// s.t. we can use the same to generate more of them
