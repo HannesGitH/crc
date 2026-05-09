@@ -9,14 +9,26 @@ fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
     while !bit_at(divisor, divisor_degree) {
         divisor_degree += 1;
     }
-    // the remainder is always exactly one bit shorter than the divisor
+    // we always want the first bit to be exactly 1 outside the register, so we can use the carry to decide
     divisor_degree += 1;
 
+    // if we had a bunch of leading zeros, we can discard them
     let bytes_to_discard = divisor_degree / 8;
     let bits_to_discard = divisor_degree % 8;
 
     let remainder_len = divisor.len() - bytes_to_discard;
     let mut remainder: Vec<u8> = vec![0; remainder_len];
+
+    let mut shifted_divisor = vec![0; remainder_len];
+    for idx in 0..remainder_len {
+        shifted_divisor[idx] = divisor[idx + bytes_to_discard] << bits_to_discard
+            | if idx < remainder_len - 1 {
+                divisor[idx + bytes_to_discard + 1] << (8 - bits_to_discard)
+            } else {
+                0
+            };
+    }
+
     for dividend_bit_pos in 0..dividend.len() * 8 {
         // shift remainder register
         // and append the most significant bit from the dividend to the remainder
@@ -27,12 +39,18 @@ fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
             remainder[idx] = (remainder[idx] << 1) | carry;
             carry = next_carry;
         }
+        if bits_to_discard != 0 {
+            carry = remainder[0] >> (bits_to_discard - 1);
+        }
         if carry == 1 {
             // xor the whole register with the divisor
             for idx in 0..remainder.len() {
-                remainder[idx] ^= divisor[idx + bytes_to_discard];
+                remainder[idx] ^= shifted_divisor[idx];
             }
         }
+    }
+    if bits_to_discard != 0 {
+        remainder[0] &= (1 << bits_to_discard) - 1;
     }
     remainder
 }
@@ -56,16 +74,17 @@ mod tests {
 
     #[test]
     fn test_remainder_ff_non_byte_aligned_single_byte() {
+        assert_eq!(rem_ff_poly(&[0b10010], &[0b11]), [0b0]);
         assert_eq!(
-            rem_ff_poly(&[0xE1, 0x00, 0xCA, 0xFE], &[0b110001]),
-            [0b11110]
+            rem_ff_poly(&[0b1001, 0b01001010, 0b01010010], &[0b110101]),
+            [0b10010]
         );
     }
     #[test]
     fn test_remainder_ff_non_byte_aligned_multi_byte() {
         assert_eq!(
-            rem_ff_poly(&[0xE1, 0x00, 0xCA, 0xFE], &[0b1100, 0b01110001]),
-            [0b000, 0b10111111]
+            rem_ff_poly(&[0b1001, 0b01001010, 0b01010010], &[0b1101, 0b01110101]),
+            [0b111, 0b01110000]
         );
     }
 }
