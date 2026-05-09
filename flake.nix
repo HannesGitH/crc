@@ -42,25 +42,24 @@
         }:
         {
           crc = craneLib.buildPackage {
-            inherit src;
-            inherit cargoArtifacts;
+            inherit src cargoArtifacts;
             doCheck = false;
           };
 
           crc-clippy = craneLib.cargoClippy {
-            inherit cargoArtifacts;
+            inherit src cargoArtifacts;
             cargoClippyExtraArgs = "--all-targets -- --deny warnings";
           };
 
           crc-doc = craneLib.cargoDoc {
-            inherit cargoArtifacts;
+            inherit src cargoArtifacts;
             env.RUSTDOCFLAGS = "--deny warnings";
           };
 
           crc-fmt = craneLib.cargoFmt { inherit src; };
 
           crc-nextest = craneLib.cargoNextest {
-            inherit cargoArtifacts;
+            inherit src cargoArtifacts;
             partitions = 1;
             partitionType = "count";
             cargoNextestPartitionsExtraArgs = "--no-tests=pass";
@@ -72,6 +71,7 @@
         {
           craneLib,
           cargoArtifacts,
+          src,
           ...
         }:
         {
@@ -80,7 +80,7 @@
             program =
               let
                 package = craneLib.buildPackage {
-                  inherit cargoArtifacts;
+                  inherit src cargoArtifacts;
                 };
               in
               "${package}/bin/crane";
