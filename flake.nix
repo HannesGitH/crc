@@ -95,7 +95,16 @@
           ...
         }:
         {
-          default = craneLib.devShell { };
+          default = craneLib.devShell (
+            lib.optionalAttrs pkgs.stdenv.isDarwin {
+              # CodeLLDB's bundled liblldb does not search PATH for `debugserver`
+              # on macOS; it consults LLDB_DEBUGSERVER_PATH (or a fixed path
+              # inside its own LLDB.framework, which doesn't ship debugserver).
+              # Point it at the copy that comes with the Xcode Command Line Tools
+              # so debugging Rust tests/binaries from Zed works out of the box.
+              LLDB_DEBUGSERVER_PATH = "/Library/Developer/CommandLineTools/Library/PrivateFrameworks/LLDB.framework/Versions/A/Resources/debugserver";
+            }
+          );
         }
       );
     };

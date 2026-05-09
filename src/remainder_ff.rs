@@ -10,11 +10,11 @@ fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
         first_byte_offset += 1;
     }
     // 8 bits in each u8
-    let _divisor_degree = divisor.len() * 8 - first_byte_offset;
+    let divisor_degree = divisor.len() * 8 - first_byte_offset;
     // the remainder is always exactly one bit shorter than the divisor
     let remainder_len = divisor.len() - if first_byte_offset == 7 { 1 } else { 0 };
-    let mut remainder: Vec<u8> = Vec::with_capacity(remainder_len);
-    for dividend_bit_pos in 0..dividend.len() * 8 {
+    let mut remainder: Vec<u8> = vec![0; remainder_len];
+    for dividend_bit_pos in 0..dividend.len() * 8 - divisor_degree {
         // shift remainder register
         for idx in 0..remainder_len - 1 {
             // shift each byte in the remainder register to the left, and append most significant bit from the next byte
@@ -24,7 +24,7 @@ fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
         let next_bit = (dividend[dividend_bit_pos / 8] >> (7 - dividend_bit_pos % 8)) & 1;
         remainder[remainder_len - 1] = remainder[remainder_len - 1] << 1 | next_bit;
         // the first bit of our register is not 1, so we continue shifting (until this condition is met)
-        if (remainder[0] & (0x80 >> dividend_bit_pos)) == 0 {
+        if (remainder[dividend_bit_pos / 8] & (0x80 >> (dividend_bit_pos % 8))) == 0 {
             continue;
         }
         // xor the whole register with the divisor

@@ -1,0 +1,26 @@
+[
+  {
+    "label": "Debug Rust test (cargo)",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "program": "$ZED_FILE",
+    "cargo": {
+      "args": ["test", "--no-run"]
+    },
+    "env": {
+      "LLDB_DEBUGSERVER_PATH": "/usr/local/bin/debugserver"
+    }
+  },
+  {
+    "label": "Debug Rust binary (cargo)",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "program": "$ZED_FILE",
+    "cargo": {
+      "args": ["build"]
+    },
+    "env": {
+      "LLDB_DEBUGSERVER_PATH": "/usr/local/bin/debugserver"
+    }
+  }
+]
