@@ -1,4 +1,3 @@
-use base32;
 use clap::Parser;
 use std::fs;
 
@@ -32,11 +31,13 @@ impl CrcPair<'_> {
     }
 
     /// as crc is polynomial division with
+    ///
     /// - message: dividend
     /// - divisor: fixed (in our case unknown, the goal is to find it)
     /// - checksum: remainder
+    ///
     /// we can get a complete division without a remainder by subtracting the remainder from the dividend first
-    fn to_divisible_polynomial(&mut self) -> &mut [u8] {
+    fn as_divisible_polynomial(&mut self) -> &mut [u8] {
         let unchanged = self.message.len() - self.checksum.len();
         for i in unchanged..self.message.len() {
             self.message[i] ^= self.checksum[i - unchanged];
@@ -45,7 +46,8 @@ impl CrcPair<'_> {
     }
 }
 
-fn rem_ff_poly<'a>(dividend: &'a [u8], divisor: &[u8]) -> Vec<u8> {
+#[allow(dead_code)]
+fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
     assert!(
         divisor[0] & 0x80 != 0,
         "divisor must not have its first byte be zero"
@@ -56,7 +58,7 @@ fn rem_ff_poly<'a>(dividend: &'a [u8], divisor: &[u8]) -> Vec<u8> {
         first_byte_offset += 1;
     }
     // 8 bits in each u8
-    let divisor_degree = divisor.len() * 8 - first_byte_offset;
+    let _divisor_degree = divisor.len() * 8 - first_byte_offset;
     // the remainder is always exactly one bit shorter than the divisor
     let remainder_len = divisor.len() - if first_byte_offset == 7 { 1 } else { 0 };
     let mut remainder: Vec<u8> = Vec::with_capacity(remainder_len);
@@ -75,20 +77,19 @@ fn rem_ff_poly<'a>(dividend: &'a [u8], divisor: &[u8]) -> Vec<u8> {
         }
         // xor the whole register with the divisor
         for idx in 0..remainder.len() {
-            remainder[idx] = remainder[idx] ^ divisor[idx];
+            remainder[idx] ^= divisor[idx];
         }
     }
     remainder
 }
 
-fn find_ff_poly_gcd<'a>(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
-    todo!()
-}
+// fn find_ff_poly_gcd<'a>(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
+//     todo!()
+// }
 
 fn get_binary_from_code(line: &str) -> Option<Vec<u8>> {
     let base32_code = line.trim();
-    let binary_code = base32::decode(base32::Alphabet::Rfc4648 { padding: false }, base32_code);
-    binary_code
+    base32::decode(base32::Alphabet::Rfc4648 { padding: false }, base32_code)
 }
 
 fn main() {
@@ -102,7 +103,7 @@ fn main() {
     for mut code in binary_codes {
         println!(
             "divisible part: {:?}",
-            CrcPair::from_checksum_length(&mut code, width).to_divisible_polynomial(),
+            CrcPair::from_checksum_length(&mut code, width).as_divisible_polynomial(),
         );
     }
 }

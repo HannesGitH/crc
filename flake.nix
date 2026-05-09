@@ -46,6 +46,8 @@
             doCheck = false;
           };
 
+          crc-fmt = craneLib.cargoFmt { inherit src; };
+
           crc-clippy = craneLib.cargoClippy {
             inherit src cargoArtifacts;
             cargoClippyExtraArgs = "--all-targets -- --deny warnings";
@@ -55,8 +57,6 @@
             inherit src cargoArtifacts;
             env.RUSTDOCFLAGS = "--deny warnings";
           };
-
-          crc-fmt = craneLib.cargoFmt { inherit src; };
 
           crc-nextest = craneLib.cargoNextest {
             inherit src cargoArtifacts;
