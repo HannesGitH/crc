@@ -1,5 +1,5 @@
 use base32;
-use clap::{Parser, builder::PossibleValuesParser};
+use clap::Parser;
 use std::fs;
 
 /// Reverse engineers what algorithm might have been used to generate a code
@@ -81,7 +81,9 @@ fn rem_ff_poly<'a>(dividend: &'a [u8], divisor: &[u8]) -> Vec<u8> {
     remainder
 }
 
-fn find_ff_poly_gcd<'a>(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {}
+fn find_ff_poly_gcd<'a>(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
+    todo!()
+}
 
 fn get_binary_from_code(line: &str) -> Option<Vec<u8>> {
     let base32_code = line.trim();
