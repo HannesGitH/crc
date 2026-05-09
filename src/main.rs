@@ -1,6 +1,8 @@
 use clap::Parser;
 use std::fs;
 
+mod remainder_ff;
+
 /// Reverse engineers what algorithm might have been used to generate a code
 /// s.t. we can use the same to generate more of them
 #[derive(Parser, Debug)]
@@ -44,43 +46,6 @@ impl CrcPair<'_> {
         }
         self.message
     }
-}
-
-#[allow(dead_code)]
-fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
-    assert!(
-        divisor[0] & 0x80 != 0,
-        "divisor must not have its first byte be zero"
-    );
-    // figure out where our divisor starts (where the first non-zero bit is located)
-    let mut first_byte_offset = 0;
-    while (divisor[0] << first_byte_offset) & 0x80 == 0 {
-        first_byte_offset += 1;
-    }
-    // 8 bits in each u8
-    let _divisor_degree = divisor.len() * 8 - first_byte_offset;
-    // the remainder is always exactly one bit shorter than the divisor
-    let remainder_len = divisor.len() - if first_byte_offset == 7 { 1 } else { 0 };
-    let mut remainder: Vec<u8> = Vec::with_capacity(remainder_len);
-    for dividend_bit_pos in 0..dividend.len() * 8 {
-        // shift remainder register
-        for idx in 0..remainder_len - 1 {
-            // shift each byte in the remainder register to the left, and append most significant bit from the next byte
-            remainder[idx] = remainder[idx] << 1 | (remainder[idx + 1] >> 7);
-        }
-        // append the most significant bit from the dividend to the remainder
-        let next_bit = (dividend[dividend_bit_pos / 8] >> (7 - dividend_bit_pos % 8)) & 1;
-        remainder[remainder_len - 1] = remainder[remainder_len - 1] << 1 | next_bit;
-        // the first bit of our register is not 1, so we continue shifting (until this condition is met)
-        if (remainder[0] & (0x80 >> dividend_bit_pos)) == 0 {
-            continue;
-        }
-        // xor the whole register with the divisor
-        for idx in 0..remainder.len() {
-            remainder[idx] ^= divisor[idx];
-        }
-    }
-    remainder
 }
 
 // fn find_ff_poly_gcd<'a>(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
