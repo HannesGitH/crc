@@ -12,24 +12,26 @@ fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
     // 8 bits in each u8
     let divisor_degree = divisor.len() * 8 - first_byte_offset;
     // the remainder is always exactly one bit shorter than the divisor
-    let remainder_len = divisor.len() - if first_byte_offset == 7 { 1 } else { 0 };
+    let byte_discarded = if first_byte_offset == 7 { 1 } else { 0 };
+    let remainder_len = divisor.len() - byte_discarded;
     let mut remainder: Vec<u8> = vec![0; remainder_len];
-    for dividend_bit_pos in 0..dividend.len() * 8 - divisor_degree {
+    for dividend_bit_pos in 0..dividend.len() * 8
+    // - divisor_degree
+    {
         // shift remainder register
-        for idx in 0..remainder_len - 1 {
+        // and append the most significant bit from the dividend to the remainder
+        let mut carry = (dividend[dividend_bit_pos / 8] >> (7 - dividend_bit_pos % 8)) & 1;
+        for idx in (0..remainder_len).rev() {
             // shift each byte in the remainder register to the left, and append most significant bit from the next byte
-            remainder[idx] = remainder[idx] << 1 | (remainder[idx + 1] >> 7);
+            let next_carry = remainder[idx] >> 7;
+            remainder[idx] = (remainder[idx] << 1) | carry;
+            carry = next_carry;
         }
-        // append the most significant bit from the dividend to the remainder
-        let next_bit = (dividend[dividend_bit_pos / 8] >> (7 - dividend_bit_pos % 8)) & 1;
-        remainder[remainder_len - 1] = remainder[remainder_len - 1] << 1 | next_bit;
-        // the first bit of our register is not 1, so we continue shifting (until this condition is met)
-        if (remainder[dividend_bit_pos / 8] & (0x80 >> (dividend_bit_pos % 8))) == 0 {
-            continue;
-        }
-        // xor the whole register with the divisor
-        for idx in 0..remainder.len() {
-            remainder[idx] ^= divisor[idx];
+        if carry == 1 {
+            // xor the whole register with the divisor
+            for idx in 0..remainder.len() {
+                remainder[idx] ^= divisor[idx + byte_discarded];
+            }
         }
     }
     remainder
