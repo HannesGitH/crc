@@ -5,9 +5,6 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     crane = {
       url = "github:ipetkov/crane";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-      };
     };
   };
 
@@ -25,21 +22,52 @@
         fn:
         genAttrs systems (
           system:
-          fn (
-            let
-              pkgs = import nixpkgs { inherit system; };
-            in
-            {
-              inherit system pkgs;
-
-              craneLib = crane.mkLib pkgs;
-              cargoArtifacts = craneLib.buildDepsOnly commonArgs;
-              src = ./.;
-            }
-          )
+          fn (rec {
+            inherit system;
+            pkgs = import nixpkgs { inherit system; };
+            craneLib = crane.mkLib pkgs;
+            src = ./.;
+            cargoArtifacts = craneLib.buildDepsOnly { inherit src; };
+          })
         );
     in
     {
+      checks = forAllSystems (
+        {
+          pkgs,
+          craneLib,
+          cargoArtifacts,
+          src,
+          ...
+        }:
+        {
+          crc = craneLib.buildPackage {
+            inherit src;
+            inherit cargoArtifacts;
+            doCheck = false;
+          };
+
+          crc-clippy = craneLib.cargoClippy {
+            inherit cargoArtifacts;
+            cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+          };
+
+          crc-doc = craneLib.cargoDoc {
+            inherit cargoArtifacts;
+            env.RUSTDOCFLAGS = "--deny warnings";
+          };
+
+          crc-fmt = craneLib.cargoFmt { inherit src; };
+
+          crc-nextest = craneLib.cargoNextest {
+            inherit cargoArtifacts;
+            partitions = 1;
+            partitionType = "count";
+            cargoNextestPartitionsExtraArgs = "--no-tests=pass";
+          };
+        }
+      );
+
       apps = forAllSystems (
         {
           craneLib,
