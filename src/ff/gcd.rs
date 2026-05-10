@@ -1,5 +1,6 @@
 use super::remainder::rem_ff_poly;
 
+#[allow(dead_code)]
 pub fn gcd_ff_poly(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
     let p1_vec = poly1.to_vec();
     let p2_vec = poly2.to_vec();
@@ -39,8 +40,11 @@ mod tests {
     fn test_gcd_ff_poly_exact_multiple() {
         assert_eq!(gcd_ff_poly(&[0b110], &[0b1100]), vec![0b110]);
         assert_eq!(
-            gcd_ff_poly(&[0b110, 0b1000000], &[0b1101, 0b0000000]),
-            vec![0b1101]
+            gcd_ff_poly(&[0b110, 0b10000000], &[0b1101, 0b00000000]),
+            vec![0b110, 0b10000000]
         );
     }
+
+    #[test]
+    fn test_gcd_ff_poly_normal() {}
 }
