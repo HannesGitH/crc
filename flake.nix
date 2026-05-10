@@ -83,7 +83,7 @@
                   inherit src cargoArtifacts;
                 };
               in
-              "${package}/bin/crane";
+              "${package}/bin/crc";
           };
         }
       );
