@@ -1,7 +1,7 @@
-use super::remainder::rem_ff_poly;
+use super::rem;
 
 #[allow(dead_code)]
-pub fn gcd_ff_poly(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
+pub fn gcd(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
     let p1_vec = poly1.to_vec();
     let p2_vec = poly2.to_vec();
 
@@ -18,7 +18,7 @@ pub fn gcd_ff_poly(poly1: &[u8], poly2: &[u8]) -> Vec<u8> {
     };
 
     loop {
-        let remainder = rem_ff_poly(&larger, &smaller);
+        let remainder = rem(&larger, &smaller);
         (larger, smaller) = (smaller, remainder);
         if smaller.is_empty() {
             return larger.to_vec();
@@ -33,23 +33,23 @@ mod tests {
 
     #[test]
     fn test_gcd_ff_poly_trivial() {
-        assert_eq!(gcd_ff_poly(&[0b11], &[0b11]), vec![0b11]);
+        assert_eq!(gcd(&[0b11], &[0b11]), vec![0b11]);
     }
 
     #[test]
     fn test_gcd_ff_poly_exact_multiple() {
-        assert_eq!(gcd_ff_poly(&[0b110], &[0b1100]), vec![0b110]);
+        assert_eq!(gcd(&[0b110], &[0b1100]), vec![0b110]);
         assert_eq!(
-            gcd_ff_poly(&[0b110, 0b10000000], &[0b1101, 0b00000000]),
+            gcd(&[0b110, 0b10000000], &[0b1101, 0b00000000]),
             vec![0b110, 0b10000000]
         );
     }
 
     #[test]
     fn test_gcd_ff_poly_normal_single_byte() {
-        assert_eq!(gcd_ff_poly(&[0b1001], &[0b110001]), vec![0b111]);
-        assert_eq!(gcd_ff_poly(&[0b11101], &[0b10111]), vec![0b11]);
-        assert_eq!(gcd_ff_poly(&[0b100011], &[0b1111001]), vec![0b111]);
+        assert_eq!(gcd(&[0b1001], &[0b110001]), vec![0b111]);
+        assert_eq!(gcd(&[0b11101], &[0b10111]), vec![0b11]);
+        assert_eq!(gcd(&[0b100011], &[0b1111001]), vec![0b111]);
     }
 
     #[test]
@@ -67,23 +67,20 @@ mod tests {
         //   A*B = 0x129d (deg 12)
         //   A*C = 0x0bf5 (deg 11)
         //   A   = 0x011b (deg 8)
-        assert_eq!(gcd_ff_poly(&[0x12, 0x9d], &[0x0b, 0xf5]), vec![0x01, 0x1b]);
+        assert_eq!(gcd(&[0x12, 0x9d], &[0x0b, 0xf5]), vec![0x01, 0x1b]);
 
         // gcd(A*B*C, A*B*Q) = A*B
         //   A*B*C = 0xa34f         (deg 15, 2 bytes)
         //   A*B*Q = 0x09_7927      (deg 19, 3 bytes)
         //   A*B   = 0x129d         (deg 12, 2 bytes)
-        assert_eq!(
-            gcd_ff_poly(&[0xa3, 0x4f], &[0x09, 0x79, 0x27]),
-            vec![0x12, 0x9d]
-        );
+        assert_eq!(gcd(&[0xa3, 0x4f], &[0x09, 0x79, 0x27]), vec![0x12, 0x9d]);
 
         // gcd(A^2 * B, A^2 * C) = A^2
         //   A^2 * B = 0x13_179f    (deg 20, 3 bytes)
         //   A^2 * C = 0x0b_09e7    (deg 19, 3 bytes)
         //   A^2     = 0x01_0145    (deg 16, 3 bytes)
         assert_eq!(
-            gcd_ff_poly(&[0x13, 0x17, 0x9f], &[0x0b, 0x09, 0xe7]),
+            gcd(&[0x13, 0x17, 0x9f], &[0x0b, 0x09, 0xe7]),
             vec![0x01, 0x01, 0x45]
         );
     }

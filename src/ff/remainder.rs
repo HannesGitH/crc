@@ -3,7 +3,7 @@ fn bit_at(array: &[u8], pos: usize) -> bool {
 }
 
 #[allow(dead_code)]
-pub fn rem_ff_poly(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
+pub fn rem(dividend: &[u8], divisor: &[u8]) -> Vec<u8> {
     // figure out where our divisor starts (where the first non-zero bit is located)
     let mut bits_to_shift_divisor = 0;
     while !bit_at(divisor, bits_to_shift_divisor) {
@@ -68,27 +68,24 @@ mod tests {
     #[test]
     fn test_remainder_ff_byte_aligned() {
         assert_eq!(
-            rem_ff_poly(&[0b11000010, 0b00000000], &[0b00000001, 0b00011101]),
+            rem(&[0b11000010, 0b00000000], &[0b00000001, 0b00011101]),
             [0b00001111]
         );
-        assert_eq!(
-            rem_ff_poly(&[0x31, 0x32, 0x33, 0x34, 0x00], &[0x01, 0x0F]),
-            [0x03]
-        );
+        assert_eq!(rem(&[0x31, 0x32, 0x33, 0x34, 0x00], &[0x01, 0x0F]), [0x03]);
     }
 
     #[test]
     fn test_remainder_ff_non_byte_aligned_single_byte() {
-        assert_eq!(rem_ff_poly(&[0b10010], &[0b11]), []);
+        assert_eq!(rem(&[0b10010], &[0b11]), []);
         assert_eq!(
-            rem_ff_poly(&[0b1001, 0b01001010, 0b01010010], &[0b110101]),
+            rem(&[0b1001, 0b01001010, 0b01010010], &[0b110101]),
             [0b10010]
         );
     }
     #[test]
     fn test_remainder_ff_non_byte_aligned_multi_byte() {
         assert_eq!(
-            rem_ff_poly(&[0b1001, 0b01001010, 0b01010010], &[0b1101, 0b01110101]),
+            rem(&[0b1001, 0b01001010, 0b01010010], &[0b1101, 0b01110101]),
             [0b111, 0b01110000]
         );
     }

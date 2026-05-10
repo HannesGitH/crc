@@ -1,2 +1,5 @@
-pub mod gcd;
-pub mod remainder;
+mod gcd;
+mod remainder;
+
+pub use gcd::gcd;
+pub use remainder::rem;
